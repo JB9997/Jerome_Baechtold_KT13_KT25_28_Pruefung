@@ -1,0 +1,74 @@
+﻿@page "/stundenplan/remove"
+@rendermode InteractiveServer
+
+@using MLZ_Prüfung_J.Bächtold.Models
+
+<h3>Stundenplan - Remove (Delete)</h3>
+
+@if (!string.IsNullOrWhiteSpace(Message))
+{
+    <p>@Message</p>
+}
+
+<div class="mb-2">
+    <label>Id (löschen)</label>
+    <input class="form-control" type="number" @bind="DeleteId" />
+</div>
+
+<button class="btn btn-danger" @onclick="LoadForDelete">Suchen</button>
+
+@if (ToDelete is not null)
+{
+    <hr />
+    <p><b>Gefunden:</b> Id @ToDelete.Id | @ToDelete.Klasse | @ToDelete.Datum | @ToDelete.Uhrzeit | @ToDelete.Lehrer | Zimmer @ToDelete.Schulzimmer</p>
+    <button class="btn btn-danger" @onclick="DoRemove">Wirklich löschen</button>
+}
+
+@code {
+    private int DeleteId;
+    private Stundenplan? ToDelete;
+    private string? Message;
+
+    private void LoadForDelete()
+    {
+        try
+        {
+            using var db = new MyDbContext();
+            ToDelete = db.Set<Stundenplan>().FirstOrDefault(x => x.Id == DeleteId);
+
+            Message = ToDelete is null ? "Nicht gefunden." : $"Bereit zum Löschen: Id {ToDelete.Id}";
+        }
+        catch (Exception ex)
+        {
+            Message = $"Fehler: {ex.Message}";
+        }
+    }
+
+    private void DoRemove()
+    {
+        if (ToDelete is null) return;
+
+        try
+        {
+            using var db = new MyDbContext();
+
+            var row = db.Set<Stundenplan>().FirstOrDefault(x => x.Id == ToDelete.Id);
+            if (row is null)
+            {
+                Message = "Nicht gefunden (beim Löschen).";
+                ToDelete = null;
+                return;
+            }
+
+            db.Set<Stundenplan>().Remove(row);
+            db.SaveChanges();
+
+            Message = $"OK: Gelöscht Id {row.Id}";
+            ToDelete = null;
+        }
+        catch (Exception ex)
+        {
+            Message = $"Fehler: {ex.Message}";
+        }
+    }
+}

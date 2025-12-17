@@ -1,0 +1,151 @@
+﻿@page "/stundenplan/update"
+@rendermode InteractiveServer
+
+@using MLZ_Prüfung_J.Bächtold.Models
+
+<h3>Stundenplan - Update</h3>
+
+@if (!string.IsNullOrWhiteSpace(Message))
+{
+    <p>@Message</p>
+}
+
+<div class="mb-2">
+    <label>Id (laden)</label>
+    <input class="form-control" type="number" @bind="SearchId" />
+</div>
+
+<button class="btn btn-primary" @onclick="LoadForEdit">Laden</button>
+
+@if (EditId is not null)
+{
+    <hr />
+
+    <div class="mb-2">
+        <label>Klasse</label>
+        <input class="form-control" @bind="Klasse" />
+    </div>
+
+    <div class="mb-2">
+        <label>Datum</label>
+        <input class="form-control" type="date" @bind="DatumUi" />
+    </div>
+
+    <div class="mb-2">
+        <label>Uhrzeit</label>
+        <input class="form-control" type="time" @bind="UhrzeitText" />
+    </div>
+
+    <div class="mb-2">
+        <label>Lehrer</label>
+        <input class="form-control" @bind="Lehrer" />
+    </div>
+
+    <div class="mb-2">
+        <label>Schulzimmer</label>
+        <input class="form-control" @bind="Schulzimmer" />
+    </div>
+
+    <button class="btn btn-warning" @onclick="DoUpdate">Speichern</button>
+}
+
+@code {
+    private int SearchId;
+    private int? EditId;
+
+    private string Klasse = "";
+    private DateTime DatumUi = DateTime.Today;
+    private string UhrzeitText = "";
+    private string Lehrer = "";
+    private string Schulzimmer = "";
+
+    private string? Message;
+
+    private void LoadForEdit()
+    {
+        Message = null;
+        EditId = null;
+
+        try
+        {
+            using var db = new MyDbContext();
+            var row = db.Set<Stundenplan>().FirstOrDefault(x => x.Id == SearchId);
+
+            if (row is null)
+            {
+                Message = "Nicht gefunden.";
+                return;
+            }
+
+            EditId = row.Id;
+
+            Klasse = row.Klasse ?? "";
+            DatumUi = row.Datum.ToDateTime(TimeOnly.MinValue);
+            UhrzeitText = row.Uhrzeit?.ToString("HH:mm") ?? "";
+            Lehrer = row.Lehrer ?? "";
+            Schulzimmer = row.Schulzimmer ?? "";
+
+            Message = $"Geladen: Id {row.Id}";
+        }
+        catch (Exception ex)
+        {
+            Message = $"Fehler beim Laden: {ex.Message}";
+        }
+    }
+
+    private void DoUpdate()
+    {
+        Message = null;
+
+        if (EditId is null)
+        {
+            Message = "Bitte zuerst laden.";
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(Klasse) ||
+            string.IsNullOrWhiteSpace(Lehrer) ||
+            string.IsNullOrWhiteSpace(Schulzimmer))
+        {
+            Message = "Bitte Klasse, Lehrer und Schulzimmer ausfüllen.";
+            return;
+        }
+
+        TimeOnly? time = null;
+        if (!string.IsNullOrWhiteSpace(UhrzeitText))
+        {
+            if (!TimeOnly.TryParseExact(UhrzeitText, "HH:mm", out var parsed))
+            {
+                Message = "Uhrzeit ungültig. Format: HH:mm (z.B. 18:40)";
+                return;
+            }
+            time = parsed;
+        }
+
+        try
+        {
+            using var db = new MyDbContext();
+            var row = db.Set<Stundenplan>().FirstOrDefault(x => x.Id == EditId.Value);
+
+            if (row is null)
+            {
+                Message = "Nicht gefunden (beim Speichern).";
+                return;
+            }
+
+            row.Klasse = Klasse.Trim();
+            row.Datum = DateOnly.FromDateTime(DatumUi);
+            row.Uhrzeit = time;
+            row.Lehrer = Lehrer.Trim();
+            row.Schulzimmer = Schulzimmer.Trim();
+
+            db.SaveChanges();
+
+            Message = $"OK: Update gespeichert für Id {row.Id}";
+        }
+        catch (Exception ex)
+        {
+            Message = $"Fehler beim Update: {ex.Message}";
+        }
+    }
+}

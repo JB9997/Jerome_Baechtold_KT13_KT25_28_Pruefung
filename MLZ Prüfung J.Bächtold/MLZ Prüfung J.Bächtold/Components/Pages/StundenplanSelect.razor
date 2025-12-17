@@ -1,0 +1,78 @@
+﻿@page "/stundenplan/select"
+@rendermode InteractiveServer
+
+@using MLZ_Prüfung_J.Bächtold.Models
+@using Microsoft.EntityFrameworkCore
+
+<h3>Stundenplan - Select</h3>
+
+<button class="btn btn-primary" @onclick="LoadData">Reload</button>
+
+@if (!string.IsNullOrWhiteSpace(Message))
+{
+    <p>@Message</p>
+}
+
+@if (Rows is null)
+{
+    <p>Lade Daten...</p>
+}
+else if (Rows.Count == 0)
+{
+    <p>Keine Einträge vorhanden.</p>
+}
+else
+{
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Id</th>
+                <th>Klasse</th>
+                <th>Datum</th>
+                <th>Uhrzeit</th>
+                <th>Lehrer</th>
+                <th>Schulzimmer</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var r in Rows)
+            {
+                <tr>
+                    <td>@r.Id</td>
+                    <td>@r.Klasse</td>
+                    <td>@r.Datum</td>
+                    <td>@r.Uhrzeit</td>
+                    <td>@r.Lehrer</td>
+                    <td>@r.Schulzimmer</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private List<Stundenplan>? Rows;
+    private string? Message;
+
+    protected override void OnInitialized()
+    {
+        LoadData();
+    }
+
+    private void LoadData()
+    {
+        try
+        {
+            using var db = new MyDbContext();
+            Rows = db.Set<Stundenplan>()
+                     .OrderBy(x => x.Id)
+                     .ToList();
+            Message = $"Geladen: {Rows.Count} Einträge";
+        }
+        catch (Exception ex)
+        {
+            Rows = new();
+            Message = $"Fehler: {ex.Message}";
+        }
+    }
+}

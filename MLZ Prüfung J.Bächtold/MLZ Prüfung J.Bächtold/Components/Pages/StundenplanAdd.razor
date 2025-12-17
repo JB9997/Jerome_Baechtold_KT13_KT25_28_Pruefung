@@ -1,0 +1,82 @@
+﻿@page "/stundenplan/add"
+@rendermode InteractiveServer
+
+@using MLZ_Prüfung_J.Bächtold.Models
+
+<h3>Stundenplan – Add</h3>
+
+@if (!string.IsNullOrWhiteSpace(Message))
+{
+    <p>@Message</p>
+}
+
+<div class="mb-2">
+    <label>Klasse</label>
+    <input class="form-control" @bind="Klasse" />
+</div>
+
+<div class="mb-2">
+    <label>Datum</label>
+    <input class="form-control" type="date" @bind="DatumUi" />
+</div>
+
+<div class="mb-2">
+    <label>Uhrzeit</label>
+    <input class="form-control" type="time" @bind="UhrzeitText" />
+</div>
+
+<div class="mb-2">
+    <label>Lehrer</label>
+    <input class="form-control" @bind="Lehrer" />
+</div>
+
+<div class="mb-2">
+    <label>Schulzimmer</label>
+    <input class="form-control" @bind="Schulzimmer" />
+</div>
+
+<button class="btn btn-success" @onclick="DoInsert">Einfügen</button>
+
+@code {
+    private string Klasse = "INF22";
+    private DateTime DatumUi = DateTime.Today;
+    private string UhrzeitText = "18:40";
+    private string Lehrer = "Tim Hauser";
+    private string Schulzimmer = "017";
+
+    private string? Message;
+
+    private void DoInsert()
+    {
+        Message = null;
+
+        if (!TimeOnly.TryParse(UhrzeitText, out var uhrzeit))
+        {
+            Message = "Uhrzeit ungültig (Format HH:mm)";
+            return;
+        }
+
+        try
+        {
+            using var db = new MyDbContext();
+
+            var row = new Stundenplan
+            {
+                Klasse = Klasse,
+                Datum = DateOnly.FromDateTime(DatumUi),
+                Uhrzeit = uhrzeit,
+                Lehrer = Lehrer,
+                Schulzimmer = Schulzimmer
+            };
+
+            db.Set<Stundenplan>().Add(row);
+            db.SaveChanges();
+
+            Message = $"OK: Insert – neue Id = {row.Id}";
+        }
+        catch (Exception ex)
+        {
+            Message = $"Fehler: {ex.Message}";
+        }
+    }
+}
